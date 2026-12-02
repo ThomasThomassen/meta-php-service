@@ -196,6 +196,7 @@ Robots and indexing:
   - `/auth/token/debug` → proxies Graph `debug_token` to show scopes and expiry
   - `/auth/token/refresh` → calls Graph `oauth/access_token` with `grant_type=fb_exchange_token` to obtain a new long-lived token
   - `/auth/token/auto-refresh` → refreshes only when expiry is within `REFRESH_THRESHOLD_DAYS`
+- Auto-refresh skips valid tokens reported by Meta with `expires_at: 0`, returning `never_expires: true`. Token revocation and data-access expiry can still require attention. The CLI refresher does not support this no-expiry handling.
 - If `IG_TOKEN_STORAGE` is set, refreshed tokens are written there and then used by the service; otherwise, update `IG_ACCESS_TOKEN` in `.env` manually after refresh.
 
 Opportunistic background auto-refresh:

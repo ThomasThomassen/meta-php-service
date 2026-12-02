@@ -9,6 +9,10 @@ use App\Support\Response;
 
 class AuthController
 {
+    public function __construct(private ?TokenService $tokenService = null)
+    {
+    }
+
     private function isAllowed(): bool
     {
         $whitelist = trim((string) (Env::get('WHITELISTED_IPS', '') ?? ''));
@@ -96,8 +100,20 @@ class AuthController
             return Response::json(['error' => 'missing_token'], 400);
         }
         try {
-            $svc = new TokenService();
+            $svc = $this->tokenService ?? new TokenService();
             $info = $svc->debugToken($token);
+            if (($info['expires_at'] ?? null) === 0 || ($info['expires_at'] ?? null) === '0') {
+                if (($info['is_valid'] ?? null) !== true) {
+                    throw new \RuntimeException('Cannot confirm that the no-expiry token is valid.');
+                }
+                return Response::json([
+                    'expires_at' => null,
+                    'expires_in' => null,
+                    'threshold_days' => $thresholdDays,
+                    'should_refresh' => false,
+                    'never_expires' => true,
+                ]);
+            }
             $now = time();
             $expiresAt = (int) ($info['expires_at'] ?? 0);
             $expiresIn = (int) ($info['expires_in'] ?? max(0, $expiresAt - $now));
